@@ -14,4 +14,4 @@ Portfolio interactif : un petit virus en pixel art se propage dans un réseau d'
 - IDS qui patrouille sur les câbles, sons chiptune, FR / EN, mode classique
 - 100 % HTML / CSS / JavaScript, sans dépendance ni build
 
-Ancienne version « carte mère » : `legacy-motherboard/` · Projet PWA : `pwa/`
+Ancienne version « carte mère » : `legacy-motherboard/`

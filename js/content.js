@@ -92,7 +92,7 @@ window.CONTENT = {
           <div class="proj"><h3>Site web dynamique</h3><p>Site complet from scratch avec base de données, hébergé sous Apache. Sécurisation et débogage.</p><div class="tags"><span>HTML5</span><span>CSS3</span><span>PHP</span><span>MySQL</span><span>Apache</span></div></div>
           <div class="proj"><h3>Analyse de fréquentation</h3><p>Étude de la fréquentation d'une ville à l'aide de scripts Python.</p><div class="tags"><span>Python</span><span>Data</span></div></div>
           <div class="proj"><h3>Débruitage de signal</h3><p>Traitement d'un signal bruité pour en extraire l'information utile (télécommunications).</p><div class="tags"><span>Télécom</span><span>Signal</span></div></div>
-          <div class="proj"><h3>PWA</h3><p>Création d'une application web installable (Progressive Web App).</p><p><a href="pwa/" target="_blank" rel="noopener">▶ voir la démo</a></p><div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>API</span></div></div>
+          <div class="proj"><h3>PWA</h3><p>Création d'une application web installable (Progressive Web App).</p><div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>API</span></div></div>
           <div class="proj"><h3>VIRUS.EXE</h3><p>Ce portfolio : un réseau en pixel art SVG infecté par un virus. 100% vanilla.</p><div class="tags"><span>SVG</span><span>JavaScript</span><span>CSS</span></div></div>
         </div>` },
 
@@ -247,7 +247,7 @@ window.CONTENT = {
           <div class="proj"><h3>Dynamic website</h3><p>Full website built from scratch with a database, hosted on Apache. Hardening and debugging.</p><div class="tags"><span>HTML5</span><span>CSS3</span><span>PHP</span><span>MySQL</span><span>Apache</span></div></div>
           <div class="proj"><h3>Foot-traffic analysis</h3><p>Study of a city's foot traffic using Python scripts.</p><div class="tags"><span>Python</span><span>Data</span></div></div>
           <div class="proj"><h3>Signal denoising</h3><p>Processing a noisy signal to recover the useful information (telecommunications).</p><div class="tags"><span>Telecom</span><span>Signal</span></div></div>
-          <div class="proj"><h3>PWA</h3><p>An installable web application (Progressive Web App).</p><p><a href="pwa/" target="_blank" rel="noopener">▶ live demo</a></p><div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>API</span></div></div>
+          <div class="proj"><h3>PWA</h3><p>An installable web application (Progressive Web App).</p><div class="tags"><span>HTML</span><span>CSS</span><span>JavaScript</span><span>API</span></div></div>
           <div class="proj"><h3>VIRUS.EXE</h3><p>This portfolio: a pixel-art SVG network infected by a virus. 100% vanilla.</p><div class="tags"><span>SVG</span><span>JavaScript</span><span>CSS</span></div></div>
         </div>` },
 
