@@ -65,6 +65,13 @@ window.FX = (() => {
   };
 
   function sfx(name) { if (enabled && SFX[name]) try { SFX[name](); } catch { /* audio indisponible */ } }
+  // vraies fréquences DTMF du clavier téléphonique (deux sinus mélangés)
+  const DTMF = { 1: [697, 1209], 2: [697, 1336], 3: [697, 1477], 4: [770, 1209], 5: [770, 1336], 6: [770, 1477],
+    7: [852, 1209], 8: [852, 1336], 9: [852, 1477], '*': [941, 1209], 0: [941, 1336], '#': [941, 1477] };
+  function dtmf(k) {
+    if (!enabled || !DTMF[k]) return;
+    try { DTMF[k].forEach((f) => tone({ f, d: 0.11, type: 'sine', vol: 0.05 })); } catch { /* ignore */ }
+  }
   function setEnabled(v) {
     enabled = !!v;
     try { localStorage.setItem('vx_sound', JSON.stringify(enabled)); } catch { /* ignore */ }
@@ -98,5 +105,5 @@ window.FX = (() => {
     })(last);
   }
 
-  return { sfx, burst, setEnabled, get enabled() { return enabled; } };
+  return { sfx, dtmf, burst, setEnabled, get enabled() { return enabled; } };
 })();

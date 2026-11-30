@@ -18,10 +18,11 @@
     prn:  { port: '9100/tcp', svc: 'jetdirect', ip: '10.0.10.50' },
     srv:  { port: '389/tcp',  svc: 'ldap',      ip: '10.0.20.10' },
     nas:  { port: '445/tcp',  svc: 'smb',       ip: '10.0.20.20' },
-    wifi: { port: '1812/udp', svc: 'radius',    ip: '10.0.30.1' },
+    console: { port: '27015/udp', svc: 'game',  ip: '10.0.30.20' },
+    sw:   { port: '22/tcp',   svc: 'ssh',       ip: '10.0.0.3', name: 'core-sw' },
     // équipements de transit (pour traceroute)
     inet: { ip: '203.0.113.66', name: 'internet' },
-    sw:   { ip: '10.0.0.3',     name: 'core-sw' },
+    ap:   { ip: '10.0.30.1',    name: 'ap-wifi' },
     asw10: { ip: '10.0.10.1',   name: 'asw-10' },
     asw20: { ip: '10.0.20.1',   name: 'asw-20' },
     asw30: { ip: '10.0.30.2',   name: 'asw-30' }
@@ -29,14 +30,14 @@
   const VLANS = [
     ['10', 'USERS',   '10.0.10.0/24',  'PC-TMENDY, IP-PHONE, PRN-01'],
     ['20', 'SERVERS', '10.0.20.0/24',  'SRV-AD, NAS-01'],
-    ['30', 'WIFI',    '10.0.30.0/24',  'AP-WIFI'],
+    ['30', 'WIFI',    '10.0.30.0/24',  'AP-WIFI, CONSOLE'],
     ['99', 'DMZ',     '172.16.0.0/24', 'SRV-WEB']
   ];
 
   /* ---------- Textes FR / EN du terminal ---------- */
   const TX = {
     fr: {
-      welcome: ['VIRUS.EXE shell v3.0 — tape « help » pour la liste des commandes.', ''],
+      welcome: ['VIRUS.EXE shell v4.1 — tape « help » pour la liste des commandes.', ''],
       help: [
         ['help', 'cette aide'],
         ['whoami', 'qui suis-je ?'],
@@ -61,12 +62,12 @@
       helpFoot: 'Astuce : Tab pour compléter, ↑ ↓ pour l\'historique. Certaines commandes sont cachées…',
       notFound: (c) => `bash: ${c}: commande introuvable. Tape « help ».`,
       noComp: (c) => `erreur : équipement « ${c} » inconnu. Tape « ls ».`,
-      usageOpen: 'usage : open <eq>   (pc, rtr, fw, web, srv, nas, wifi, prn, tel)',
+      usageOpen: 'usage : open <eq>   (pc, nas, web, sw, rtr, fw, prn, console, tel)',
       usagePing: 'usage : ping <eq>',
       usageTrace: 'usage : traceroute <eq>',
       usageShow: 'usage : show vlan',
       opening: (c) => `> envoi du virus vers ${c}…`,
-      whoami: ['t.mendy — étudiant BUT Réseaux & Télécoms (IUT d\'Annecy)', 'futur admin réseaux & systèmes, curieux de cybersécurité.', '> recherche un stage / une alternance. « open pc » pour en savoir plus.'],
+      whoami: ['t.mendy — étudiant BUT Réseaux & Télécoms (IUT d\'Annecy)', 'futur admin réseaux & systèmes, curieux de cybersécurité.', '« open pc » pour en savoir plus.'],
       status: (n, t) => `infection : ${n}/${t} équipements (${Math.round(n / t * 100)}%)`,
       statusLeft: 'restants : ',
       statusDone: 'tous les équipements sont infectés. GG.',
@@ -92,7 +93,7 @@
       matrix: 'wake up, recruiter… (une touche pour sortir)'
     },
     en: {
-      welcome: ['VIRUS.EXE shell v3.0 — type "help" for the list of commands.', ''],
+      welcome: ['VIRUS.EXE shell v4.1 — type "help" for the list of commands.', ''],
       help: [
         ['help', 'this help'],
         ['whoami', 'who am I?'],
@@ -117,12 +118,12 @@
       helpFoot: 'Tip: Tab to complete, ↑ ↓ for history. Some commands are hidden…',
       notFound: (c) => `bash: ${c}: command not found. Type "help".`,
       noComp: (c) => `error: unknown device "${c}". Type "ls".`,
-      usageOpen: 'usage: open <dev>   (pc, rtr, fw, web, srv, nas, wifi, prn, tel)',
+      usageOpen: 'usage: open <dev>   (pc, nas, web, sw, rtr, fw, prn, console, tel)',
       usagePing: 'usage: ping <dev>',
       usageTrace: 'usage: traceroute <dev>',
       usageShow: 'usage: show vlan',
       opening: (c) => `> sending the virus to ${c}…`,
-      whoami: ['t.mendy — Networks & Telecom student (IUT Annecy, France)', 'future network & systems admin, into cybersecurity.', '> looking for an internship / work-study. "open pc" to learn more.'],
+      whoami: ['t.mendy — Networks & Telecom student (IUT Annecy, France)', 'future network & systems admin, into cybersecurity.', '"open pc" to learn more.'],
       status: (n, t) => `infection: ${n}/${t} devices (${Math.round(n / t * 100)}%)`,
       statusLeft: 'remaining: ',
       statusDone: 'every device is infected. GG.',
@@ -205,12 +206,13 @@
       contact: 'tel', phone: 'tel', telephone: 'tel', voip: 'tel',
       cv: 'prn', resume: 'prn', printer: 'prn', imprimante: 'prn',
       projets: 'web', projects: 'web', www: 'web',
-      reseau: 'rtr', network: 'rtr', router: 'rtr', routeur: 'rtr',
+      reseau: 'sw', network: 'sw', competences: 'sw', skills: 'sw', switch: 'sw',
+      langues: 'rtr', languages: 'rtr', router: 'rtr', routeur: 'rtr',
       secu: 'fw', security: 'fw', firewall: 'fw', parefeu: 'fw',
       serveur: 'srv', server: 'srv', ad: 'srv',
-      parcours: 'nas', timeline: 'nas', hobbies: 'wifi', ap: 'wifi'
+      parcours: 'nas', timeline: 'nas', hobbies: 'console', tv: 'console', jeux: 'console', games: 'console'
     };
-    return VX.comps.includes(a) ? a : alias[a] || null;
+    return (VX.comps.includes(a) || a === VX.locked) ? a : alias[a] || null;
   };
   const label = (id) => VX.L().comps[id];
 
@@ -219,7 +221,12 @@
       tx().help.forEach(([c, d]) => printRow([[c.padEnd(18), 'k'], [d]]));
       print(''); print(tx().helpFoot, 'dim');
     },
-    whoami() { tx().whoami.forEach((l, i) => print(l, i === 2 ? 'ok' : '')); },
+    whoami() {
+      const w = tx().whoami;
+      print(w[0]); print(w[1]);
+      print('> ' + window.STATUS[VX.lang], 'ok'); // le statut défini en haut de js/content.js
+      print(w[2], 'dim');
+    },
     ls() {
       const inf = VX.infected;
       VX.comps.forEach((id) => {
@@ -237,15 +244,17 @@
     async scan() {
       const inf = VX.infected;
       await slow([tx().scanStart, tx().scanHost, ''], 260, 'dim');
-      printRow([['HOST'.padEnd(14), 'k'], ['PORT'.padEnd(10), 'k'], ['STATE'.padEnd(7), 'k'], ['SERVICE'.padEnd(11), 'k'], ['DEVICE', 'k']]);
+      printRow([['HOST'.padEnd(14), 'k'], ['PORT'.padEnd(10), 'k'], ['STATE'.padEnd(9), 'k'], ['SERVICE'.padEnd(11), 'k'], ['DEVICE', 'k']]);
       busy = true;
-      for (const id of VX.comps) {
+      for (const id of [...VX.comps, VX.locked]) {
         const n = NET[id], on = inf.includes(id);
-        printRow([[n.ip.padEnd(14)], [n.port.padEnd(10)], [(on ? 'pwned' : 'open').padEnd(7), on ? 'err' : 'ok'], [n.svc.padEnd(11)], [`${label(id).label} → ${label(id).name}`, 'dim']]);
+        // le serveur AD reste « filtered » tant que le réseau n'est pas entièrement infecté
+        const st = id === VX.locked ? (VX.unlocked ? 'open' : 'filtered') : (on ? 'pwned' : 'open');
+        printRow([[n.ip.padEnd(14)], [n.port.padEnd(10)], [st.padEnd(9), st === 'pwned' ? 'err' : st === 'filtered' ? 'warn' : 'ok'], [n.svc.padEnd(11)], [`${label(id).label} → ${label(id).name}`, 'dim']]);
         FX.sfx('type'); await sleep(110);
       }
       busy = false;
-      print(''); print(tx().scanEnd(VX.comps.length), 'dim');
+      print(''); print(tx().scanEnd(VX.comps.length + 1), 'dim');
     },
     async ping(args) {
       const id = compOf(args[0]);
@@ -297,13 +306,13 @@
       print(tx().avState(VX.avEnabled), 'dim');
     },
     neofetch() {
-      const art = ['   ▄      ▄   ', '    ▀▄  ▄▀    ', '  ▄████████▄  ', ' ██▄██████▄██ ', ' ████████████ ', '  ▀████████▀  ', '  ▀ ▀    ▀ ▀  ', '              ', '              '];
+      const art = ['   ▄      ▄   ', '    ▀▄  ▄▀    ', '  ▄████████▄  ', ' ██▄██████▄██ ', ' ████████████ ', '  ▀████████▀  ', '  ▀ ▀    ▀ ▀  ', '              ', '              ', '              '];
       const up = Math.floor(performance.now() / 60000);
       const info = [
         ['virus@tmendy.lan', 'ok'], ['----------------', 'dim'],
         ['OS: ', 'VIRUS.EXE 4.0 (network edition)'], ['Host: ', 'T.Mendy LAN — 4 VLAN, 9 hosts'],
         ['Kernel: ', 'BUT R&T 2024+'], [`${tx().uptime}: `, `${up} min`],
-        ['Skills: ', 'Cisco, VLAN, OSPF, Linux, AD DS'], ['Langs: ', 'FR, EN, DE, KR'],
+        ['Skills: ', 'Cisco, HPE, Fortinet, VLAN, OSPF, AD'], ['Certs: ', 'Stormshield, TOEIC 920'], ['Langs: ', 'FR, EN, DE, KR'],
         ['Infection: ', `${VX.infected.length}/${VX.comps.length}`]
       ];
       art.forEach((a, i) => {

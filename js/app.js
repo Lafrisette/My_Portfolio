@@ -1,6 +1,7 @@
 /* =========================================================
    VIRUS.EXE v4 — moteur : topologie réseau SVG, virus, IDS
    Repère : viewBox 320 x 200, 1 unité = 1 pixel « logique »
+   Les écrans de chaque équipement sont dans js/screens.js
    ========================================================= */
 (() => {
   'use strict';
@@ -28,7 +29,7 @@
   const C = {
     bg: '#070d14', grid: '#0f1b28', cable: '#4d6a8a', dev: '#1b2532', devEdge: '#3a4b60',
     dark: '#0a0f16', screen: '#0b2a4a', metal: '#8a97a6', metal2: '#c3ccd6', white: '#e8eef5',
-    neon: '#39ff14', amber: '#ffb000', red: '#ff2e63', cyan: '#00e5ff'
+    neon: '#39ff14', amber: '#ffb000', red: '#ff2e63', cyan: '#00e5ff', wifi: '#ffd23d'
   };
   const ZONES = [
     { x: 212, y: 4,   w: 104, h: 52, color: '#ffb000', name: 'DMZ',               net: '172.16.0.0/24' },
@@ -44,34 +45,37 @@
     asw10: [58, 124], asw20: [160, 124], asw30: [262, 124],
     jpc: [26, 124], jtel: [90, 124], pc: [26, 160], tel: [90, 160], prn: [58, 177],
     jsrv: [136, 124], jnas: [184, 124], srv: [136, 160], nas: [184, 160],
-    wifi: [262, 152]
+    ap: [262, 141], console: [262, 165]
   };
   const EDGES = [
     ['inet', 'rtr'], ['rtr', 'fw'], ['fw', 'web'], ['fw', 'sw'],
     ['sw', 'j10'], ['sw', 'j30'], ['sw', 'asw20'], ['j10', 'asw10'], ['j30', 'asw30'],
     ['asw10', 'jpc'], ['jpc', 'pc'], ['asw10', 'jtel'], ['jtel', 'tel'], ['asw10', 'prn'],
     ['asw20', 'jsrv'], ['jsrv', 'srv'], ['asw20', 'jnas'], ['jnas', 'nas'],
-    ['asw30', 'wifi']
+    ['asw30', 'ap'], ['ap', 'console', 'wireless']
   ];
   const ADJ = {};
   for (const [a, b] of EDGES) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); }
   const START = 'inet';
+  const LOCKED = 'srv'; // serveur bonus, verrouillé tant que le réseau n'est pas infecté
 
   /* ---------- Équipements cliquables ---------- */
-  // box = zone cliquable ; lab = étiquette (section) près de l'équipement
+  // box = zone cliquable ; lab = étiquette (partie du portfolio) près de l'équipement
   const COMPS = [
-    { id: 'rtr',  box: [74, 18, 28, 20],  lab: [88, 45, 'middle'] },
-    { id: 'fw',   box: [146, 18, 28, 24], lab: [177, 46, 'start'] },
-    { id: 'web',  box: [250, 12, 24, 38], lab: [247, 47, 'end'] },
-    { id: 'pc',   box: [12, 146, 28, 28], lab: [26, 180, 'middle'] },
-    { id: 'tel',  box: [80, 150, 20, 20], lab: [90, 176, 'middle'] },
-    { id: 'prn',  box: [46, 165, 24, 20], lab: [58, 191, 'middle'] },
-    { id: 'srv',  box: [124, 138, 24, 44], lab: [136, 188, 'middle'] },
-    { id: 'nas',  box: [172, 146, 24, 28], lab: [184, 180, 'middle'] },
-    { id: 'wifi', box: [228, 138, 68, 48], lab: [250, 193, 'middle'] }
+    { id: 'rtr',     box: [74, 18, 28, 20],   lab: [88, 45, 'middle'] },
+    { id: 'fw',      box: [146, 18, 28, 24],  lab: [177, 46, 'start'] },
+    { id: 'web',     box: [250, 12, 24, 38],  lab: [247, 47, 'end'] },
+    { id: 'sw',      box: [132, 77, 56, 14],  lab: [160, 102, 'middle'] },
+    { id: 'pc',      box: [12, 146, 28, 28],  lab: [26, 180, 'middle'] },
+    { id: 'tel',     box: [80, 150, 20, 20],  lab: [90, 176, 'middle'] },
+    { id: 'prn',     box: [46, 165, 24, 20],  lab: [58, 191, 'middle'] },
+    { id: 'srv',     box: [124, 138, 24, 44], lab: [136, 188, 'middle'] },
+    { id: 'nas',     box: [172, 146, 24, 28], lab: [184, 180, 'middle'] },
+    { id: 'console', box: [234, 152, 60, 38], lab: [262, 194, 'middle'] }
   ];
   const COMP = Object.fromEntries(COMPS.map((c) => [c.id, c]));
-  const ORDER = ['pc', 'nas', 'web', 'rtr', 'fw', 'srv', 'wifi', 'prn', 'tel'];
+  const SECTIONS = COMPS.map((c) => c.id).filter((id) => id !== LOCKED); // les 9 parties à infecter
+  const ORDER = ['pc', 'nas', 'web', 'sw', 'rtr', 'fw', 'prn', 'console', 'tel'];
 
   /* ---------- État ---------- */
   const store = {
@@ -79,15 +83,16 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } }
   };
   const defaultLang = (navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en';
-  const savedInf = store.get('vx4_infected', []).filter((id) => COMP[id]);
+  const savedInf = store.get('vx41_infected', []).filter((id) => SECTIONS.includes(id));
   const state = {
     lang: store.get('vx_lang', defaultLang),
     infected: new Set(savedInf),
     node: START, pos: [...NODES[START]], facing: 1,
     moving: false, path: [], i: 0, target: null, pending: null,
-    frame: 0, ui: 'boot', completeShown: store.get('vx4_complete', false), stunUntil: 0
+    frame: 0, ui: 'boot', completeShown: store.get('vx41_complete', false), stunUntil: 0
   };
   const L = () => window.CONTENT[state.lang];
+  const unlocked = () => state.infected.size === SECTIONS.length;
 
   /* =========================================================
      DESSIN DU RÉSEAU
@@ -120,10 +125,13 @@
   });
   T(gZones, 6, 9, 'WAN', 2.4, 'silk zone', { fill: C.metal });
 
-  /* câbles praticables */
-  const edgeEls = EDGES.map(([a, b]) => {
+  /* câbles praticables (le lien Wi-Fi est en pointillés) */
+  const edgeEls = EDGES.map(([a, b, kind]) => {
     const [x1, y1] = NODES[a], [x2, y2] = NODES[b];
-    return { a, b, el: el('line', { x1, y1, x2, y2, stroke: C.cable, 'stroke-width': 2, 'stroke-linecap': 'square', class: 'cable' }, gCables) };
+    const attrs = kind === 'wireless'
+      ? { stroke: C.wifi, 'stroke-width': 1, 'stroke-dasharray': '2 2', class: 'cable wireless' }
+      : { stroke: C.cable, 'stroke-width': 2, 'stroke-linecap': 'square', class: 'cable' };
+    return { a, b, el: el('line', { x1, y1, x2, y2, ...attrs }, gCables) };
   });
   Object.keys(NODES).filter((n) => n.startsWith('j')).forEach((n) => el('rect', { x: NODES[n][0] - 1, y: NODES[n][1] - 1, width: 2, height: 2, fill: C.metal }, gCables));
 
@@ -132,7 +140,7 @@
   [
     [['inet', 'rtr', 'fw', 'sw', 'asw20', 'jsrv', 'srv'], 5, C.neon],
     [['tel', 'jtel', 'asw10', 'j10', 'sw', 'fw', 'rtr', 'inet'], 6, C.red],
-    [['wifi', 'asw30', 'j30', 'sw', 'fw', 'web'], 5.5, C.cyan],
+    [['console', 'ap', 'asw30', 'j30', 'sw', 'fw', 'web'], 5.5, C.cyan],
     [['pc', 'jpc', 'asw10', 'j10', 'sw', 'asw20', 'jnas', 'nas'], 5, '#fff4c2'],
     [['inet', 'rtr', 'fw', 'web'], 3.5, C.amber]
   ].forEach(([nodes, dur, color], k) => {
@@ -140,34 +148,30 @@
     el('animateMotion', { dur: `${dur}s`, begin: `${k * 0.9}s`, repeatCount: 'indefinite', path: pathOf(nodes) }, p);
   });
 
-  /* ---------- Équipements non cliquables : Internet, switchs ---------- */
-  // nuage Internet
+  /* ---------- Équipements non cliquables : Internet, switchs d'accès, borne Wi-Fi ---------- */
   (() => {
     const g = el('g', {}, gDecor), c = '#cfd8e3';
     R(g, 16, 26, 30, 12, c); R(g, 12, 30, 38, 8, c); R(g, 20, 21, 12, 8, c); R(g, 29, 18, 10, 10, c); R(g, 37, 22, 9, 6, c);
     R(g, 12, 36, 38, 2, '#9fb0c4');
     T(g, 31, 34, 'INTERNET', 3, 'chiptxt', { fill: '#3a4b60', 'text-anchor': 'middle' });
   })();
-  // switch cœur (L3)
-  const ledInf = (() => {
-    const g = el('g', {}, gDecor);
-    R(g, 132, 78, 56, 12, C.dev, { stroke: C.devEdge, 'stroke-width': 1 });
-    for (let i = 0; i < 12; i++) {
-      R(g, 135 + i * 4, 83, 3, 3, C.dark);
-      R(g, 135 + i * 4, 81, 3, 1, i % 3 ? C.neon : C.amber, { class: `led ${['led-a', 'led-b', 'led-c'][i % 3]}` });
-    }
-    T(g, 160, 96, 'CORE-SW · L3', 2.4, 'silk', { 'text-anchor': 'middle' });
-    return R(g, 184, 81, 2, 2, '#3a0a12', { id: 'led-inf' });
-  })();
-  // switchs d'accès
   [['asw10', 'ASW-10'], ['asw20', 'ASW-20'], ['asw30', 'ASW-30']].forEach(([n, name]) => {
     const [x] = NODES[n], g = el('g', {}, gDecor);
     R(g, x - 11, 120, 22, 8, C.dev, { stroke: C.devEdge, 'stroke-width': .8 });
     for (let i = 0; i < 4; i++) { R(g, x - 8 + i * 4, 124, 3, 3, C.dark); R(g, x - 8 + i * 4, 122, 3, 1, C.neon, { class: `led ${i % 2 ? 'led-a' : 'led-c'}` }); }
     T(g, x + 13, 126, name, 2, 'silk', { 'text-anchor': 'start' });
   });
+  (() => { // borne Wi-Fi
+    const g = el('g', {}, gDecor);
+    R(g, 255, 133, 1, 5, C.metal); R(g, 268, 133, 1, 5, C.metal);
+    R(g, 256, 137, 12, 2, C.white); R(g, 254, 139, 16, 5, C.white);
+    R(g, 261, 141, 2, 1, C.cyan, { class: 'led led-c' });
+    el('path', { d: 'M255 149 Q262 145 269 149', fill: 'none', stroke: C.wifi, 'stroke-width': .7, class: 'wave w1' }, g);
+    T(g, 272, 143, 'AP-WIFI', 2, 'silk', { 'text-anchor': 'start' });
+  })();
 
   /* ---------- Dessin des équipements cliquables ---------- */
+  let ledInf = null;
   const DRAW = {
     rtr(g) {
       R(g, 79, 18, 1, 6, C.metal); R(g, 96, 18, 1, 6, C.metal);
@@ -195,8 +199,17 @@
       }
       T(g, 262, 48.5, 'WWW', 2.6, 'chiptxt', { fill: C.amber, 'text-anchor': 'middle' });
     },
+    sw(g) {
+      R(g, 132, 78, 56, 12, C.dev, { stroke: C.devEdge, 'stroke-width': 1 });
+      for (let i = 0; i < 12; i++) {
+        R(g, 135 + i * 4, 83, 3, 3, C.dark);
+        R(g, 135 + i * 4, 81, 3, 1, i % 3 ? C.neon : C.amber, { class: `led ${['led-a', 'led-b', 'led-c'][i % 3]}` });
+      }
+      T(g, 160, 96, 'CORE-SW · L3', 2.4, 'silk', { 'text-anchor': 'middle' });
+      ledInf = R(g, 184, 81, 2, 2, '#3a0a12', { id: 'led-inf' });
+    },
     pc(g) {
-      R(g, 12, 146, 28, 19, '#2a3442'); R(g, 14, 148, 24, 15, C.screen);
+      R(g, 12, 146, 28, 19, '#2a3442'); R(g, 14, 148, 24, 15, C.screen, { class: 'scr' });
       T(g, 16, 152.5, '>_', 3, 'chiptxt', { fill: C.neon });
       R(g, 16, 155, 14, 1, C.neon, { opacity: .55 }); R(g, 16, 158, 10, 1, C.neon, { opacity: .55 }); R(g, 16, 161, 17, 1, C.neon, { opacity: .35 });
       R(g, 24, 165, 4, 3, '#2a3442'); R(g, 20, 168, 12, 1, '#2a3442');
@@ -206,7 +219,7 @@
     tel(g) {
       R(g, 80, 156, 20, 14, '#2a3442');
       R(g, 80, 150, 6, 20, '#151c26'); R(g, 81, 151, 4, 2, '#3a4b60'); R(g, 81, 167, 4, 2, '#3a4b60');
-      R(g, 88, 158, 10, 5, '#7fd6ff');
+      R(g, 88, 158, 10, 5, '#7fd6ff', { class: 'scr' });
       for (let k = 0; k < 6; k++) R(g, 88 + (k % 3) * 4, 165 + Math.floor(k / 3) * 2, 2, 1, C.metal2);
       R(g, 96, 152, 2, 2, C.neon, { class: 'led led-b' });
     },
@@ -225,38 +238,35 @@
         R(g, 127, y, 18, 6, '#2a3442'); R(g, 129, y + 2, 8, 2, C.dark);
         R(g, 140, y + 2, 2, 1, C.neon, { class: `led ${['led-a', 'led-b', 'led-c'][i % 3]}` }); R(g, 143, y + 2, 1, 1, C.amber);
       }
+      // cadenas (s'ouvre quand le réseau est entièrement infecté)
+      const lk = el('g', { class: 'padlock' }, g);
+      el('path', { d: 'M132 156 V152 Q132 148 136 148 Q140 148 140 152 V156', fill: 'none', stroke: C.amber, 'stroke-width': 1.4, class: 'shackle' }, lk);
+      R(lk, 130, 155, 12, 10, C.amber, { class: 'lbody' });
+      R(lk, 135, 158, 2, 4, '#3a2600');
     },
     nas(g) {
       R(g, 172, 146, 24, 28, C.dev, { stroke: C.devEdge, 'stroke-width': 1 });
       for (let i = 0; i < 4; i++) { R(g, 175 + i * 5, 149, 4, 17, C.dark); R(g, 176 + i * 5, 151, 2, 1, C.neon, { class: `led ${i % 2 ? 'led-a' : 'led-b'}` }); }
       T(g, 184, 171.5, 'NAS', 2.6, 'chiptxt', { fill: C.white, 'text-anchor': 'middle' });
     },
-    wifi(g) {
-      // ondes
-      el('path', { d: 'M252 144 Q262 136 272 144', fill: 'none', stroke: '#ffd23d', 'stroke-width': .7, class: 'wave w1' }, g);
-      el('path', { d: 'M247 143 Q262 130 277 143', fill: 'none', stroke: '#ffd23d', 'stroke-width': .7, class: 'wave w2' }, g);
-      // borne
-      R(g, 255, 140, 1, 6, C.metal); R(g, 268, 140, 1, 6, C.metal);
-      R(g, 256, 146, 12, 2, C.white); R(g, 254, 148, 16, 6, C.white);
-      R(g, 261, 150, 2, 1, C.cyan, { class: 'led led-c' });
-      // liaisons sans fil
-      el('line', { x1: 257, y1: 155, x2: 246, y2: 166, stroke: '#ffd23d', 'stroke-width': .5, 'stroke-dasharray': '1 1' }, g);
-      el('line', { x1: 267, y1: 155, x2: 280, y2: 170, stroke: '#ffd23d', 'stroke-width': .5, 'stroke-dasharray': '1 1' }, g);
-      // laptop (CS2 en cours…)
-      R(g, 232, 166, 20, 12, '#2a3442'); R(g, 233, 167, 18, 10, C.screen);
-      R(g, 241, 170, 1, 4, C.neon); R(g, 239, 172, 5, 1, C.neon);
-      R(g, 230, 178, 24, 3, '#3a4b60');
+    console(g) {
+      // TV
+      R(g, 246, 154, 32, 22, '#151c26', { stroke: C.devEdge, 'stroke-width': .8 });
+      R(g, 248, 156, 28, 17, '#05080c', { class: 'tvscr' });
+      R(g, 248, 170, 28, 3, '#1f8a0b', { class: 'tvgame' }); R(g, 254, 166, 3, 4, C.red, { class: 'tvgame' }); R(g, 266, 163, 4, 1, C.amber, { class: 'tvgame' });
+      R(g, 259, 176, 6, 3, '#2a3442'); R(g, 255, 179, 14, 1, '#2a3442');
+      // console de salon
+      R(g, 236, 180, 18, 7, C.white); R(g, 236, 183, 18, 1, C.metal2); R(g, 251, 181, 1, 1, C.neon, { class: 'led led-a' });
       // manette
-      R(g, 274, 172, 18, 8, '#3a4b60'); R(g, 272, 176, 4, 6, '#3a4b60'); R(g, 290, 176, 4, 6, '#3a4b60');
-      R(g, 276, 175, 3, 1, C.dark); R(g, 277, 174, 1, 3, C.dark);
-      R(g, 286, 174, 1, 1, C.red); R(g, 288, 176, 1, 1, C.neon);
+      R(g, 274, 182, 12, 5, '#3a4b60'); R(g, 272, 184, 3, 4, '#3a4b60'); R(g, 285, 184, 3, 4, '#3a4b60');
+      R(g, 276, 184, 3, 1, C.dark); R(g, 277, 183, 1, 3, C.dark); R(g, 282, 183, 1, 1, C.red); R(g, 283, 185, 1, 1, C.neon);
     }
   };
 
   const compEls = {};
   const tagLabels = {};
   COMPS.forEach((c) => {
-    const g = el('g', { class: 'comp', tabindex: 0, role: 'button', 'data-id': c.id }, gComps);
+    const g = el('g', { class: 'comp' + (c.id === LOCKED ? ' locked' : ''), tabindex: 0, role: 'button', 'data-id': c.id }, gComps);
     const [x, y, w, h] = c.box;
     DRAW[c.id](g);
     R(g, x - 2, y - 2, w + 4, h + 4, 'none', { class: 'hl', stroke: C.neon, 'stroke-width': 1, 'stroke-dasharray': '2 1' });
@@ -346,7 +356,7 @@
     return g;
   });
   const AV_SPEED = 30;
-  const AV_HOME = 'sw';
+  const AV_HOME = 'asw20';
   const av = {
     enabled: store.get('vx_av', true), on: false, god: false, pwned: false,
     node: AV_HOME, pos: [...NODES[AV_HOME]], path: null, i: 0, wait: 1, frame: 0, cooldown: 0, scanning: null
@@ -361,7 +371,7 @@
     const shouldBeOn = state.infected.size >= 2;
     const appearing = shouldBeOn && !av.on;
     av.on = shouldBeOn;
-    av.pwned = state.infected.size === COMPS.length;
+    av.pwned = unlocked();
     gAV.setAttribute('display', avVisible() ? 'inline' : 'none');
     if (!avVisible() && av.scanning) { compEls[av.scanning].classList.remove('scanning'); av.scanning = null; av.wait = 0; }
     gAV.classList.toggle('av-pwned', av.pwned);
@@ -444,10 +454,10 @@
     const now = performance.now();
     if (state.ui !== 'board' || state.moving || now - lastActivity < 7000 || now - lastSay < 11000) return;
     const ui = L().ui;
-    const left = COMPS.filter((c) => !state.infected.has(c.id));
+    const left = SECTIONS.filter((id) => !state.infected.has(id));
     let msg;
     if (!left.length) msg = ui.allDone;
-    else if (Math.random() < 0.5) msg = ui.suggest.replace('{c}', L().comps[left[Math.floor(Math.random() * left.length)].id].label);
+    else if (Math.random() < 0.5) msg = ui.suggest.replace('{c}', L().comps[left[Math.floor(Math.random() * left.length)]].label);
     else msg = ui.idle[Math.floor(Math.random() * ui.idle.length)];
     say(msg);
   }, 1000);
@@ -555,79 +565,65 @@
   }
 
   /* =========================================================
-     INFECTION + FENÊTRES
+     INFECTION + ÉCRANS
      ========================================================= */
   function infect(id) {
     const g = compEls[id];
+    hideHere(); hideBubble(); poke();
+    // serveur bonus : refuse l'accès tant que tout n'est pas infecté
+    if (id === LOCKED) {
+      if (!unlocked()) {
+        FX.sfx('deny');
+        g.classList.remove('denied'); void g.getBBox(); g.classList.add('denied');
+        say(L().ui.locked, 2200);
+        return;
+      }
+      FX.sfx('pwned');
+      setTimeout(() => openScreen(id), 200);
+      return;
+    }
     const first = !state.infected.has(id);
-    hideHere();
     state.infected.add(id);
-    store.set('vx4_infected', [...state.infected]);
+    store.set('vx41_infected', [...state.infected]);
     g.classList.add('infected', 'glitching');
     document.body.classList.add('flash');
-    hideBubble(); poke();
     FX.sfx('infect');
     const [bx, by, bw, bh] = COMP[id].box;
     FX.burst(gTrail, bx + bw / 2, by + bh / 2, first ? ['#ff2e63', '#39ff14', '#ffffff'] : ['#ff2e63']);
     setTimeout(() => { g.classList.remove('glitching'); document.body.classList.remove('flash'); }, 600);
     updateHud();
-    setTimeout(() => openWin(id), first ? 450 : 120);
+    setTimeout(() => openScreen(id), first ? 450 : 120);
   }
 
-  const backdrop = $('#win-backdrop');
-  let openId = null, lastFocus = null;
-  function openWin(id) {
-    openId = id; state.ui = 'win';
+  // position à l'écran (en pixels) du centre d'un équipement : l'écran s'agrandit depuis là
+  function screenOrigin(id) {
+    const [x, y, w, h] = COMP[id].box;
+    const pt = svg.createSVGPoint(); pt.x = x + w / 2; pt.y = y + h / 2;
+    const p = pt.matrixTransform(svg.getScreenCTM());
+    return { x: p.x, y: p.y };
+  }
+  let lastFocus = null;
+  function openScreen(id) {
+    state.ui = 'win';
     lastFocus = document.activeElement;
-    renderWin();
-    revealWin();
-    backdrop.hidden = false;
-    FX.sfx('open');
-    const w = $('#win'); w.style.animation = 'none'; void w.offsetWidth; w.style.animation = '';
-    $('#win-close').focus();
-  }
-  // apparition ligne par ligne + première commande tapée au clavier
-  let typeTimer = null;
-  function revealWin() {
-    const body = $('#win-body');
-    const cmd = body.querySelector('.cmd');
-    let k = 0;
-    [...body.children].forEach((c) => {
-      if (c === cmd) return;
-      c.classList.add('reveal'); c.style.animationDelay = (260 + k++ * 90) + 'ms';
+    hideTip();
+    const c = L().comps[id];
+    SCREENS.open(id, {
+      L: L(),
+      title: `\\\\LAN\\${c.label} — ${c.name}`,
+      origin: screenOrigin(id),
+      goTo: (to) => goTo(to),
+      onClose: afterScreen
     });
-    body.querySelectorAll('.proj').forEach((c, i) => { c.classList.add('reveal'); c.style.animationDelay = (340 + i * 110) + 'ms'; });
-    clearTimeout(typeTimer);
-    if (!cmd) return;
-    const full = cmd.textContent; let i = 0;
-    cmd.textContent = ''; cmd.classList.add('typing');
-    (function next() {
-      cmd.textContent = full.slice(0, ++i);
-      if (i % 2) FX.sfx('type');
-      if (i < full.length) typeTimer = setTimeout(next, 20);
-      else cmd.classList.remove('typing');
-    })();
   }
-  function renderWin() {
-    if (!openId) return;
-    const sec = L().sections[openId], c = L().comps[openId];
-    $('#win-title').textContent = `\\\\LAN\\${c.label}\\${sec.file} — ${c.name}`;
-    $('#win-body').innerHTML = sec.html;
-    $('#win-close').setAttribute('aria-label', L().ui.close);
-  }
-  function closeWin() {
-    if (backdrop.hidden) return;
-    clearTimeout(typeTimer);
-    backdrop.hidden = true; openId = null; state.ui = 'board';
-    FX.sfx('close');
+  function afterScreen() {
+    state.ui = 'board';
     if (lastFocus && lastFocus.focus) lastFocus.focus();
-    if (state.infected.size === COMPS.length && !state.completeShown) {
-      state.completeShown = true; store.set('vx4_complete', true);
+    if (unlocked() && !state.completeShown) {
+      state.completeShown = true; store.set('vx41_complete', true);
       setTimeout(compromise, 350);
     }
   }
-  $('#win-close').addEventListener('click', closeWin);
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeWin(); });
 
   /* ---------- Séquence finale : NETWORK COMPROMISED ---------- */
   const pwned = $('#pwned');
@@ -636,8 +632,8 @@
     hideBubble();
     document.body.classList.add('meltdown');
     FX.sfx('pwned');
-    COMPS.forEach((c, i) => setTimeout(() => {
-      const [bx, by, bw, bh] = c.box;
+    SECTIONS.forEach((id, i) => setTimeout(() => {
+      const [bx, by, bw, bh] = COMP[id].box;
       FX.burst(gTrail, bx + bw / 2, by + bh / 2, ['#ff2e63', '#ffffff'], 10);
     }, i * 90));
     setTimeout(() => {
@@ -651,23 +647,33 @@
     pwned.hidden = true; state.ui = 'board';
     if (then) then();
   }
-  $('#pwned-continue').addEventListener('click', () => closePwned(() => say(L().ui.allDone)));
+  $('#pwned-continue').addEventListener('click', () => closePwned(() => say(L().ui.unlocked)));
   $('#pwned-contact').addEventListener('click', () => closePwned(() => goTo('tel')));
   $('#pwned-reset').addEventListener('click', () => closePwned(() => $('#btn-reset').click()));
 
   /* ---------- HUD, tooltip, toast ---------- */
   function updateHud() {
     const n = state.infected.size;
-    $('#inf-count').textContent = `${n}/${COMPS.length}`;
-    $('#inf-bar').innerHTML = COMPS.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-    COMPS.forEach((c) => compEls[c.id].classList.toggle('infected', state.infected.has(c.id)));
+    $('#inf-count').textContent = `${n}/${SECTIONS.length}`;
+    $('#inf-bar').innerHTML = SECTIONS.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+    SECTIONS.forEach((id) => compEls[id].classList.toggle('infected', state.infected.has(id)));
     // un câble devient rouge quand il touche un équipement infecté
     edgeEls.forEach((e) => e.el.classList.toggle('inf', state.infected.has(e.a) || state.infected.has(e.b)));
     ledInf.setAttribute('class', n ? 'led led-inf on' : 'led led-inf');
-    const pw = n === COMPS.length && state.completeShown;
+    compEls[LOCKED].classList.toggle('unlocked', unlocked());
+    const pw = unlocked() && state.completeShown;
     document.body.classList.toggle('pwned-mode', pw);
     setNetCorrupted(pw);
     avRefresh();
+    applyTags();
+  }
+  function applyTags() {
+    const l = L();
+    COMPS.forEach((c) => {
+      const tag = c.id === LOCKED && unlocked() ? 'BONUS' : l.comps[c.id].tag;
+      tagLabels[c.id].textContent = noAccents(tag);
+      compEls[c.id].setAttribute('aria-label', `${l.comps[c.id].label} — ${l.comps[c.id].name}`);
+    });
   }
   function applyLang() {
     const l = L();
@@ -686,18 +692,15 @@
     const snd = $('#btn-sound');
     snd.textContent = FX.enabled ? '♪ ON' : '♪ OFF';
     snd.setAttribute('aria-pressed', FX.enabled);
-    COMPS.forEach((c) => {
-      tagLabels[c.id].textContent = noAccents(l.comps[c.id].tag);
-      compEls[c.id].setAttribute('aria-label', `${l.comps[c.id].label} — ${l.comps[c.id].name}`);
-    });
-    renderWin();
+    applyTags();
     if (!$('#classic').hidden) renderClassic();
   }
 
   const tip = $('#tip'), wrap = $('#board-wrap');
   function showTip(id, atComp) {
     const c = L().comps[id];
-    tip.innerHTML = `${c.label} <b>→</b> ${c.name}${state.infected.has(id) ? ' <b>[INFECTED]</b>' : ''}`;
+    const flag = id === LOCKED ? (unlocked() ? ' <b>[OPEN]</b>' : ' <b>[LOCKED]</b>') : (state.infected.has(id) ? ' <b>[INFECTED]</b>' : '');
+    tip.innerHTML = `${c.label} <b>→</b> ${c.name}${flag}`;
     tip.hidden = false;
     if (atComp) {
       const [x, y, w] = COMP[id].box, r = wrap.getBoundingClientRect(), s = r.width / 320;
@@ -723,9 +726,11 @@
   /* ---------- Mode classique ---------- */
   function renderClassic() {
     const l = L();
-    $('#classic-inner').innerHTML = ORDER.map((id) =>
-      `<section><header>${l.comps[id].label} // ${l.comps[id].name}</header><div class="win-body">${l.sections[id].html}</div></section>`
-    ).join('');
+    const back = `<div class="classic-back"><button type="button" class="btn">${l.ui.back}</button></div>`;
+    $('#classic-inner').innerHTML = back + ORDER.map((id) =>
+      `<section><header>${l.comps[id].label} // ${l.comps[id].name}</header><div class="win-body">${SCREENS.classic(id, l)}</div></section>`
+    ).join('') + back;
+    document.querySelectorAll('.classic-back button').forEach((b) => b.addEventListener('click', () => $('#btn-classic').click()));
   }
   $('#btn-classic').addEventListener('click', () => {
     const cl = $('#classic');
@@ -745,8 +750,8 @@
   });
   $('#btn-reset').addEventListener('click', () => {
     hideBubble();
-    state.infected.clear(); store.set('vx4_infected', []);
-    state.completeShown = false; store.set('vx4_complete', false);
+    state.infected.clear(); store.set('vx41_infected', []);
+    state.completeShown = false; store.set('vx41_complete', false);
     state.moving = false; state.pending = null; state.target = null;
     state.node = START; state.pos = [...NODES[START]]; state.facing = 1;
     if (av.scanning) compEls[av.scanning].classList.remove('scanning');
@@ -761,8 +766,7 @@
   document.addEventListener('keydown', (e) => {
     if (state.ui === 'boot') return;
     if (e.key === 'Escape') {
-      if (state.ui === 'win') closeWin();
-      else if (state.ui === 'classic') $('#btn-classic').click();
+      if (state.ui === 'classic') $('#btn-classic').click();
       else if (state.ui === 'pwned') $('#pwned-continue').click();
       return;
     }
@@ -820,7 +824,9 @@
     set ui(v) { state.ui = v; },
     get infected() { return [...state.infected]; },
     get node() { return state.node; },
-    comps: COMPS.map((c) => c.id),
+    get unlocked() { return unlocked(); },
+    comps: SECTIONS,
+    locked: LOCKED,
     start: START,
     route: (to) => findPath(START, to),
     L,

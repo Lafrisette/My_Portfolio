@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/screens.css">
 </head>
 <body>
 
@@ -34,7 +35,7 @@
     </div>
   </header>
 
-  <!-- Carte mère -->
+  <!-- Réseau -->
   <main class="stage">
     <div class="board-wrap" id="board-wrap">
       <svg id="board" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Réseau interactif"></svg>
@@ -43,14 +44,14 @@
     <p id="hint" class="hint"></p>
   </main>
 
-  <!-- Fenêtre terminal -->
-  <div id="win-backdrop" class="backdrop" hidden>
-    <section id="win" class="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <!-- Écran d'un équipement (bureau du PC, TV de la console, téléphone…) -->
+  <div id="screen" class="backdrop" hidden>
+    <section id="screen-frame" class="screen-frame" role="dialog" aria-modal="true" aria-labelledby="screen-title">
       <div class="win-bar">
-        <span id="win-title"></span>
-        <button id="win-close" type="button" aria-label="Fermer">[X]</button>
+        <span id="screen-title"></span>
+        <button id="screen-close" type="button" aria-label="Fermer">[X]</button>
       </div>
-      <div id="win-body" class="win-body"></div>
+      <div id="screen-body" class="screen-body"></div>
     </section>
   </div>
 
@@ -101,6 +102,7 @@
 
   <script src="js/content.js"></script>
   <script src="js/fx.js"></script>
+  <script src="js/screens.js"></script>
   <script src="js/app.js"></script>
   <script src="js/term.js"></script>
 </body>

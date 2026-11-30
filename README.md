@@ -6,7 +6,7 @@ Portfolio interactif : un petit virus en pixel art se propage dans un réseau d'
 **→ https://lafrisette.github.io/My_Portfolio/**
 
 - Étudiant BUT Réseaux & Télécommunications — IUT d'Annecy
-- Recherche un stage / une alternance en administration réseaux & systèmes
+- Alternant Opérations Réseau (ANSAM HOLDING SA, 2026 – 2028)
 
 ## Fonctionnalités
 - Carte réseau en SVG pixel art, navigation souris ou clavier (flèches + Entrée)
