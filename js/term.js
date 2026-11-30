@@ -431,6 +431,17 @@
   });
   term.addEventListener('click', (e) => { if (e.target === out || e.target === term) input.focus(); });
 
+  /* boutons de commandes rapides (affichés sur écran tactile, voir css/screens.css) */
+  const chips = document.createElement('div');
+  chips.className = 'term-chips';
+  ['help', 'whoami', 'ls', 'scan', 'neofetch', 'show vlan', 'traceroute console', 'stats', 'secret', 'clear'].forEach((cmd) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = cmd;
+    b.addEventListener('click', async () => { if (!busy) await run(cmd); });
+    chips.appendChild(b);
+  });
+  form.before(chips);
+
   /* =========================================================
      EASTER EGGS
      ========================================================= */

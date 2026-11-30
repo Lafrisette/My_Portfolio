@@ -201,8 +201,10 @@ window.SCREENS = (() => {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
       if (Math.abs(dx) > Math.abs(dy)) steer(Math.sign(dx), 0); else steer(0, Math.sign(dy));
     });
+    // croix directionnelle à l'écran (téléphone) : rejoue aussi après un game over
+    function press(dx, dy) { if (mode === 'over') reset(); else steer(dx, dy); }
     reset();
-    return { key, stop: () => clearTimeout(timer) };
+    return { key, press, stop: () => clearTimeout(timer) };
   }
 
   /* =========================================================
@@ -233,14 +235,19 @@ window.SCREENS = (() => {
       };
       function openFile(k) {
         const ex = $(`.dwin[data-f="${k}"]`, wins);
-        if (ex) { ex.style.zIndex = ++z; return; }
+        if (ex) {
+          ex.style.zIndex = ++z;
+          if (window.innerWidth <= 700) { wins.prepend(ex); ex.scrollIntoView({ block: 'nearest' }); }
+          return;
+        }
         const w = document.createElement('div');
         w.className = 'dwin'; w.dataset.f = k; w.style.zIndex = ++z;
         // positions réparties sur le bureau pour que les fenêtres ne se cachent pas
         const SPOTS = [['17%', '4%'], ['50%', '52%'], ['22%', '46%'], ['52%', '8%'], ['30%', '24%'], ['44%', '30%']];
         [w.style.left, w.style.top] = SPOTS[n % SPOTS.length]; n++;
         w.innerHTML = `<div class="dwin-bar"><span>${esc(F[k].title)}</span><button aria-label="x">×</button></div><div class="dwin-body">${content[k]()}</div>`;
-        wins.appendChild(w);
+        // sur téléphone les fenêtres sont empilées : la nouvelle va en haut de la pile
+        if (window.innerWidth <= 700) { wins.prepend(w); w.scrollIntoView({ block: 'nearest' }); } else wins.appendChild(w);
         const tb = document.createElement('button'); tb.textContent = F[k].title; tb.dataset.f = k; tasks.appendChild(tb);
         tb.addEventListener('click', () => { w.style.zIndex = ++z; });
         $('.dwin-bar button', w).addEventListener('click', () => { w.remove(); tb.remove(); FX.sfx('close'); });
@@ -283,6 +290,11 @@ window.SCREENS = (() => {
         sel = (i + items.length) % items.length;
         const it = items[sel];
         root.querySelectorAll('.tl-node').forEach((b, j) => b.classList.toggle('on', j === sel));
+        // sur téléphone la frise défile : on garde le snapshot choisi visible
+        setTimeout(() => {
+          const on = root.querySelector('.tl-node.on'), track = root.querySelector('.tl-track');
+          if (on && track) track.scrollLeft = on.offsetLeft - track.clientWidth / 2 + on.offsetWidth / 2;
+        }, 60);
         card.className = 'tl-card k-' + it.kind;
         card.innerHTML = `<div class="tl-meta">snapshot #${sel + 1} · ${esc(it.date)}</div><h3>${esc(it.title)}</h3><p class="tl-place">${esc(it.place)}</p><p>${esc(it.text)}</p>`;
         FX.sfx('step');
@@ -481,6 +493,7 @@ window.SCREENS = (() => {
               <canvas class="sn-canvas"></canvas>
               <div class="sn-msg"></div>
               <div class="dim sn-help">${esc(d.snake.help)}</div>
+              <div class="sn-pad"><button type="button" data-d="up" aria-label="haut">▲</button><button type="button" data-d="left" aria-label="gauche">◀</button><button type="button" data-d="down" aria-label="bas">▼</button><button type="button" data-d="right" aria-label="droite">▶</button></div>
             </div>
           </div></div>
           <div class="tv-stand"></div>
@@ -515,6 +528,11 @@ window.SCREENS = (() => {
         if (game) game.stop();
         game = null; snakeEl.hidden = true; menu.hidden = false; show(H.length);
       }
+      const PAD = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      root.querySelectorAll('.sn-pad button').forEach((b) => b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (game) game.press(...PAD[b.dataset.d]);
+      }));
 
       c.onKey = (e) => {
         if (game) { // en jeu : flèches, Entrée pour rejouer, Échap pour revenir au menu

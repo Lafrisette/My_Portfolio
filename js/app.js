@@ -31,7 +31,30 @@
     dark: '#0a0f16', screen: '#0b2a4a', metal: '#8a97a6', metal2: '#c3ccd6', white: '#e8eef5',
     neon: '#39ff14', amber: '#ffb000', red: '#ff2e63', cyan: '#00e5ff', wifi: '#ffd23d'
   };
-  const ZONES = [
+  /* ---------- Disposition : paysage (PC) ou verticale (téléphone) ----------
+     Les équipements sont dessinés avec les coordonnées « paysage », puis
+     décalés en bloc (OFF) pour la version verticale. Le moteur est le même. */
+  const PORTRAIT = window.innerWidth <= 700 && window.innerHeight > window.innerWidth;
+  const TOUCH = window.matchMedia('(pointer: coarse)').matches;
+  const VB = PORTRAIT ? [200, 408] : [320, 200];  // taille du repère SVG
+  const FS = PORTRAIT ? 1.5 : 1;                  // textes plus gros sur téléphone
+  const VS = PORTRAIT ? 1.4 : 1;                  // virus et IDS un peu plus gros
+  svg.setAttribute('viewBox', `0 0 ${VB[0]} ${VB[1]}`);
+  // décalage de chaque bloc d'équipements en mode vertical
+  const OFF = PORTRAIT ? { v10: [42, 28], v20: [-60, 116], v30: [-162, 204], dmz: [-82, 42], sw: [0, 28] } : {};
+  const GROUP = {
+    asw10: 'v10', jpc: 'v10', jtel: 'v10', pc: 'v10', tel: 'v10', prn: 'v10',
+    asw20: 'v20', jsrv: 'v20', jnas: 'v20', srv: 'v20', nas: 'v20',
+    asw30: 'v30', ap: 'v30', console: 'v30', web: 'dmz', sw: 'sw'
+  };
+  const off = (id) => OFF[GROUP[id]] || [0, 0];
+
+  const ZONES = PORTRAIT ? [
+    { x: 164, y: 47,  w: 34,  h: 56, color: '#ffb000', name: 'DMZ',               net: '', fs: 2 },
+    { x: 4,   y: 134, w: 186, h: 90, color: '#4aa8ff', name: 'VLAN 10 · USERS',   net: '10.0.10.0/24' },
+    { x: 4,   y: 226, w: 186, h: 86, color: '#b36bff', name: 'VLAN 20 · SERVERS', net: '10.0.20.0/24' },
+    { x: 4,   y: 314, w: 186, h: 90, color: '#ffd23d', name: 'VLAN 30 · WIFI',    net: '10.0.30.0/24' }
+  ] : [
     { x: 212, y: 4,   w: 104, h: 52, color: '#ffb000', name: 'DMZ',               net: '172.16.0.0/24' },
     { x: 4,   y: 110, w: 106, h: 86, color: '#4aa8ff', name: 'VLAN 10 · USERS',   net: '10.0.10.0/24' },
     { x: 114, y: 110, w: 94,  h: 86, color: '#b36bff', name: 'VLAN 20 · SERVERS', net: '10.0.20.0/24' },
@@ -39,7 +62,7 @@
   ];
 
   /* ---------- Graphe des câbles (noeuds + arêtes) ---------- */
-  const NODES = {
+  const NODES_L = {
     inet: [50, 30], rtr: [88, 30], fw: [160, 30], web: [262, 30],
     sw: [160, 84], j10: [58, 84], j30: [262, 84],
     asw10: [58, 124], asw20: [160, 124], asw30: [262, 124],
@@ -47,13 +70,39 @@
     jsrv: [136, 124], jnas: [184, 124], srv: [136, 160], nas: [184, 160],
     ap: [262, 141], console: [262, 165]
   };
-  const EDGES = [
-    ['inet', 'rtr'], ['rtr', 'fw'], ['fw', 'web'], ['fw', 'sw'],
-    ['sw', 'j10'], ['sw', 'j30'], ['sw', 'asw20'], ['j10', 'asw10'], ['j30', 'asw30'],
+  // câbles à l'intérieur des VLAN (identiques dans les deux dispositions)
+  const EDGES_VLAN = [
     ['asw10', 'jpc'], ['jpc', 'pc'], ['asw10', 'jtel'], ['jtel', 'tel'], ['asw10', 'prn'],
     ['asw20', 'jsrv'], ['jsrv', 'srv'], ['asw20', 'jnas'], ['jnas', 'nas'],
     ['asw30', 'ap'], ['ap', 'console', 'wireless']
   ];
+  let NODES, EDGES;
+  if (!PORTRAIT) {
+    NODES = NODES_L;
+    EDGES = [
+      ['inet', 'rtr'], ['rtr', 'fw'], ['fw', 'web'], ['fw', 'sw'],
+      ['sw', 'j10'], ['sw', 'j30'], ['sw', 'asw20'], ['j10', 'asw10'], ['j30', 'asw30'],
+      ...EDGES_VLAN
+    ];
+  } else {
+    // version verticale : les VLAN sont empilés, desservis par un câble le long du bord droit
+    NODES = {};
+    for (const [k, [x, y]] of Object.entries(NODES_L)) {
+      if (k === 'j10' || k === 'j30') continue;
+      const [dx, dy] = off(k); NODES[k] = [x + dx, y + dy];
+    }
+    Object.assign(NODES, {
+      jweb: [180, 30], jR0: [196, 112], jR10: [196, 140], j10: [100, 140],
+      jR20: [196, 228], j20: [100, 228], jR30: [196, 316], j30: [100, 316]
+    });
+    EDGES = [
+      ['inet', 'rtr'], ['rtr', 'fw'], ['fw', 'jweb'], ['jweb', 'web'], ['fw', 'sw'],
+      ['sw', 'jR0'], ['jR0', 'jR10'], ['jR10', 'j10'], ['j10', 'asw10'],
+      ['jR10', 'jR20'], ['jR20', 'j20'], ['j20', 'asw20'],
+      ['jR20', 'jR30'], ['jR30', 'j30'], ['j30', 'asw30'],
+      ...EDGES_VLAN
+    ];
+  }
   const ADJ = {};
   for (const [a, b] of EDGES) { (ADJ[a] ||= []).push(b); (ADJ[b] ||= []).push(a); }
   const START = 'inet';
@@ -61,7 +110,7 @@
 
   /* ---------- Équipements cliquables ---------- */
   // box = zone cliquable ; lab = étiquette (partie du portfolio) près de l'équipement
-  const COMPS = [
+  const COMPS_L = [
     { id: 'rtr',     box: [74, 18, 28, 20],   lab: [88, 45, 'middle'] },
     { id: 'fw',      box: [146, 18, 28, 24],  lab: [177, 46, 'start'] },
     { id: 'web',     box: [250, 12, 24, 38],  lab: [247, 47, 'end'] },
@@ -73,6 +122,16 @@
     { id: 'nas',     box: [172, 146, 24, 28], lab: [184, 180, 'middle'] },
     { id: 'console', box: [234, 152, 60, 38], lab: [262, 194, 'middle'] }
   ];
+  // étiquettes déplacées à la main en vertical (sinon elles chevauchent un câble)
+  const LAB_P = { web: [180, 99, 'middle'], fw: [144, 46, 'end'] };
+  const COMPS = COMPS_L.map((c) => {
+    const [dx, dy] = off(c.id);
+    return {
+      id: c.id,
+      box: [c.box[0] + dx, c.box[1] + dy, c.box[2], c.box[3]],
+      lab: (PORTRAIT && LAB_P[c.id]) || [c.lab[0] + dx, c.lab[1] + dy, c.lab[2]]
+    };
+  });
   const COMP = Object.fromEntries(COMPS.map((c) => [c.id, c]));
   const SECTIONS = COMPS.map((c) => c.id).filter((id) => id !== LOCKED); // les 9 parties à infecter
   const ORDER = ['pc', 'nas', 'web', 'sw', 'rtr', 'fw', 'prn', 'console', 'tel'];
@@ -115,13 +174,14 @@
   const gTrail = el('g', {}, svg);
   const gVirus = el('g', { id: 'virus' }, svg);
 
-  R(gBoard, 0, 0, 320, 200, 'url(#grid)');
+  R(gBoard, 0, 0, VB[0], VB[1], 'url(#grid)');
 
   /* zones (DMZ + VLAN) */
   ZONES.forEach((z) => {
+    const fz = z.fs || 2.4 * FS;
     R(gZones, z.x, z.y, z.w, z.h, z.color, { 'fill-opacity': .05, stroke: z.color, 'stroke-opacity': .55, 'stroke-width': .8, 'stroke-dasharray': '3 2' });
-    T(gZones, z.x + 3, z.y + 5.5, z.name, 2.4, 'silk zone', { fill: z.color });
-    T(gZones, z.x + z.w - 3, z.y + z.h - 3, z.net, 2.4, 'silk zone', { fill: z.color, 'text-anchor': 'end' });
+    T(gZones, z.x + 3, z.y + 2 + fz * 1.4, z.name, fz, 'silk zone', { fill: z.color });
+    T(gZones, z.x + z.w - 3, z.y + z.h - 3, z.net, fz, 'silk zone', { fill: z.color, 'text-anchor': 'end' });
   });
   T(gZones, 6, 9, 'WAN', 2.4, 'silk zone', { fill: C.metal });
 
@@ -138,14 +198,14 @@
   /* paquets qui circulent sur les câbles */
   const pathOf = (nodes) => 'M' + nodes.map((n) => NODES[n].join(' ')).join(' L');
   [
-    [['inet', 'rtr', 'fw', 'sw', 'asw20', 'jsrv', 'srv'], 5, C.neon],
-    [['tel', 'jtel', 'asw10', 'j10', 'sw', 'fw', 'rtr', 'inet'], 6, C.red],
-    [['console', 'ap', 'asw30', 'j30', 'sw', 'fw', 'web'], 5.5, C.cyan],
-    [['pc', 'jpc', 'asw10', 'j10', 'sw', 'asw20', 'jnas', 'nas'], 5, '#fff4c2'],
-    [['inet', 'rtr', 'fw', 'web'], 3.5, C.amber]
-  ].forEach(([nodes, dur, color], k) => {
+    ['inet', 'srv', 5, C.neon],
+    ['tel', 'inet', 6, C.red],
+    ['console', 'web', 5.5, C.cyan],
+    ['pc', 'nas', 5, '#fff4c2'],
+    ['inet', 'web', 3.5, C.amber]
+  ].forEach(([from, to, dur, color], k) => {
     const p = R(gCables, -1, -1, 2, 2, color, { opacity: .85 });
-    el('animateMotion', { dur: `${dur}s`, begin: `${k * 0.9}s`, repeatCount: 'indefinite', path: pathOf(nodes) }, p);
+    el('animateMotion', { dur: `${dur}s`, begin: `${k * 0.9}s`, repeatCount: 'indefinite', path: pathOf(findPath(from, to)) }, p);
   });
 
   /* ---------- Équipements non cliquables : Internet, switchs d'accès, borne Wi-Fi ---------- */
@@ -156,13 +216,13 @@
     T(g, 31, 34, 'INTERNET', 3, 'chiptxt', { fill: '#3a4b60', 'text-anchor': 'middle' });
   })();
   [['asw10', 'ASW-10'], ['asw20', 'ASW-20'], ['asw30', 'ASW-30']].forEach(([n, name]) => {
-    const [x] = NODES[n], g = el('g', {}, gDecor);
+    const [x] = NODES_L[n], g = el('g', { transform: `translate(${off(n)})` }, gDecor);
     R(g, x - 11, 120, 22, 8, C.dev, { stroke: C.devEdge, 'stroke-width': .8 });
     for (let i = 0; i < 4; i++) { R(g, x - 8 + i * 4, 124, 3, 3, C.dark); R(g, x - 8 + i * 4, 122, 3, 1, C.neon, { class: `led ${i % 2 ? 'led-a' : 'led-c'}` }); }
     T(g, x + 13, 126, name, 2, 'silk', { 'text-anchor': 'start' });
   });
   (() => { // borne Wi-Fi
-    const g = el('g', {}, gDecor);
+    const g = el('g', { transform: `translate(${off('ap')})` }, gDecor);
     R(g, 255, 133, 1, 5, C.metal); R(g, 268, 133, 1, 5, C.metal);
     R(g, 256, 137, 12, 2, C.white); R(g, 254, 139, 16, 5, C.white);
     R(g, 261, 141, 2, 1, C.cyan, { class: 'led led-c' });
@@ -268,13 +328,14 @@
   COMPS.forEach((c) => {
     const g = el('g', { class: 'comp' + (c.id === LOCKED ? ' locked' : ''), tabindex: 0, role: 'button', 'data-id': c.id }, gComps);
     const [x, y, w, h] = c.box;
-    DRAW[c.id](g);
+    // dessin en coordonnées « paysage », décalé en bloc en mode vertical
+    DRAW[c.id](el('g', { transform: `translate(${off(c.id)})` }, g));
     R(g, x - 2, y - 2, w + 4, h + 4, 'none', { class: 'hl', stroke: C.neon, 'stroke-width': 1, 'stroke-dasharray': '2 1' });
     R(g, x, y, w, h, C.red, { class: 'infect', 'fill-opacity': .25, stroke: C.red, 'stroke-width': 1 });
     R(g, x, y, w, h, 'transparent'); // zone de clic
     compEls[c.id] = g;
     const [lx, ly, anchor] = c.lab;
-    tagLabels[c.id] = T(gLabels, lx, ly, '', 3, 'silk tag', { 'text-anchor': anchor });
+    tagLabels[c.id] = T(gLabels, lx, ly, '', 3 * FS, 'silk tag', { 'text-anchor': anchor });
 
     g.addEventListener('click', () => goTo(c.id));
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); goTo(c.id); } });
@@ -314,7 +375,9 @@
   function renderVirus() {
     const x = Math.round(state.pos[0]), y = Math.round(state.pos[1]);
     const bob = !state.moving && state.frame % 2 ? -1 : 0;
-    const t = state.facing < 0 ? `translate(${x + 6},${y - 7 + bob}) scale(-1,1)` : `translate(${x - 6},${y - 7 + bob})`;
+    const t = state.facing < 0
+      ? `translate(${x + 6 * VS},${y - 7 * VS + bob}) scale(${-VS},${VS})`
+      : `translate(${x - 6 * VS},${y - 7 * VS + bob}) scale(${VS})`;
     vInner.setAttribute('transform', t);
     frameEls.forEach((f, i) => f.setAttribute('visibility', i === state.frame % 2 ? 'visible' : 'hidden'));
   }
@@ -362,8 +425,8 @@
     node: AV_HOME, pos: [...NODES[AV_HOME]], path: null, i: 0, wait: 1, frame: 0, cooldown: 0, scanning: null
   };
   function renderAV() {
-    const x = Math.round(av.pos[0]) - 5, y = Math.round(av.pos[1]) - 7;
-    avInner.setAttribute('transform', `translate(${x},${y})`);
+    const x = Math.round(av.pos[0]) - 5 * VS, y = Math.round(av.pos[1]) - 7 * VS;
+    avInner.setAttribute('transform', `translate(${x},${y}) scale(${VS})`);
     avFrameEls.forEach((f, i) => f.setAttribute('visibility', i === av.frame % 2 ? 'visible' : 'hidden'));
   }
   function avVisible() { return av.enabled && av.on && !av.god; }
@@ -401,7 +464,7 @@
     }
     // collision avec le virus
     const now = performance.now();
-    if (!av.pwned && now > av.cooldown && Math.hypot(av.pos[0] - state.pos[0], av.pos[1] - state.pos[1]) < 8) {
+    if (!av.pwned && now > av.cooldown && Math.hypot(av.pos[0] - state.pos[0], av.pos[1] - state.pos[1]) < 8 * VS) {
       av.cooldown = now + 4500;
       state.stunUntil = now + 1200;
       gVirus.classList.add('stunned');
@@ -425,18 +488,19 @@
   const gBubble = el('g', { class: 'bubble', visibility: 'hidden' }, svg);
   const bubRect = R(gBubble, 0, 0, 10, 9, '#000', { stroke: C.neon, 'stroke-width': .6 });
   const bubTail = el('path', { d: '', fill: '#000', stroke: C.neon, 'stroke-width': .6 }, gBubble);
-  const bubText = T(gBubble, 0, 0, '', 3, 'chiptxt', { fill: C.neon });
+  const BF = 3 * FS; // taille du texte de la bulle
+  const bubText = T(gBubble, 0, 0, '', BF, 'chiptxt', { fill: C.neon });
   let bubTimer = null, lastSay = 0, lastActivity = performance.now();
   function say(text, ms = 3600) {
     text = noAccents(text);
-    const w = text.length * 3 + 6, h = 9;
+    const w = text.length * BF + 6, h = Math.round(9 * FS);
     const vx = Math.round(state.pos[0]), vy = Math.round(state.pos[1]);
-    const x = Math.max(2, Math.min(318 - w, vx - Math.round(w / 2)));
-    let y = vy - 21, below = false;
-    if (y < 2) { y = vy + 10; below = true; }
-    bubRect.setAttribute('x', x); bubRect.setAttribute('y', y); bubRect.setAttribute('width', w);
+    const x = Math.max(2, Math.min(VB[0] - 2 - w, vx - Math.round(w / 2)));
+    let y = vy - Math.round(8 * VS) - h - 4, below = false;
+    if (y < 2) { y = vy + Math.round(8 * VS) + 2; below = true; }
+    bubRect.setAttribute('x', x); bubRect.setAttribute('y', y); bubRect.setAttribute('width', w); bubRect.setAttribute('height', h);
     bubTail.setAttribute('d', below ? `M${vx - 2} ${y} L${vx} ${y - 3} L${vx + 2} ${y}` : `M${vx - 2} ${y + h} L${vx} ${y + h + 3} L${vx + 2} ${y + h}`);
-    bubText.setAttribute('x', x + 3); bubText.setAttribute('y', y + 6.2);
+    bubText.setAttribute('x', x + 3); bubText.setAttribute('y', y + h * 0.69);
     bubText.textContent = '';
     gBubble.setAttribute('visibility', 'visible');
     let i = 0;
@@ -682,7 +746,7 @@
     $('#btn-lang').textContent = state.lang === 'fr' ? 'EN' : 'FR';
     $('#btn-reset').textContent = l.ui.reset;
     $('#btn-classic').textContent = $('#classic').hidden ? l.ui.classic : l.ui.board;
-    $('#hint').textContent = l.ui.hint;
+    $('#hint').textContent = hintText();
     $('#pwned-title').textContent = l.ui.pwnedTitle;
     $('#pwned-title').setAttribute('data-text', l.ui.pwnedTitle);
     $('#pwned-sub').textContent = l.ui.pwnedSub;
@@ -703,7 +767,7 @@
     tip.innerHTML = `${c.label} <b>→</b> ${c.name}${flag}`;
     tip.hidden = false;
     if (atComp) {
-      const [x, y, w] = COMP[id].box, r = wrap.getBoundingClientRect(), s = r.width / 320;
+      const [x, y, w] = COMP[id].box, r = wrap.getBoundingClientRect(), s = r.width / VB[0];
       tip.style.left = (x + w / 2) * s + 'px'; tip.style.top = y * s + 'px';
     }
   }
@@ -715,7 +779,9 @@
 
   let hereShown = false;
   function showHere() { hereShown = true; $('#hint').textContent = L().ui.hereHint; $('#hint').style.color = 'var(--neon)'; }
-  function hideHere() { if (!hereShown) return; hereShown = false; $('#hint').textContent = L().ui.hint; $('#hint').style.color = ''; }
+  function hideHere() { if (!hereShown) return; hereShown = false; $('#hint').textContent = hintText(); $('#hint').style.color = ''; }
+  // texte d'aide adapté : clavier sur PC, doigt sur téléphone
+  function hintText() { return TOUCH ? L().ui.hintTouch : L().ui.hint; }
 
   let toastTimer;
   function toast(msg, ms = 3000) {
@@ -847,6 +913,18 @@
     },
     shake() { document.body.classList.add('flash'); setTimeout(() => document.body.classList.remove('flash'), 400); }
   };
+
+  /* ---------- Taille de la carte + rotation du téléphone ---------- */
+  wrap.style.aspectRatio = `${VB[0]} / ${VB[1]}`;
+  if (PORTRAIT) {
+    document.body.classList.add('portrait');
+    wrap.style.width = `min(98vw, calc((100dvh - 150px) * ${VB[0] / VB[1]}))`;
+  }
+  // si on tourne le téléphone, on recharge pour changer de disposition (la progression est gardée)
+  window.addEventListener('orientationchange', () => setTimeout(() => {
+    const p = window.innerWidth <= 700 && window.innerHeight > window.innerWidth;
+    if (p !== PORTRAIT) location.reload();
+  }, 300));
 
   /* ---------- Init ---------- */
   updateHud();

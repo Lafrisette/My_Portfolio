@@ -54,6 +54,7 @@ window.CONTENT = {
       reset: 'RESET',
       close: 'FERMER',
       hint: 'Clique sur un équipement pour l\'infecter · ← ↑ → ↓ pour te déplacer · Entrée pour infecter · ² pour le terminal',
+      hintTouch: 'Touche un équipement pour l\'infecter · bouton >_ pour le terminal',
       hereHint: 'Équipement à portée → Entrée pour l\'infecter',
       pressKey: '> Appuie sur une touche pour prendre le contrôle du virus_',
       boot: [
@@ -282,6 +283,7 @@ window.CONTENT = {
       reset: 'RESET',
       close: 'CLOSE',
       hint: 'Click a device to infect it · ← ↑ → ↓ to move · Enter to infect · ² for the terminal',
+      hintTouch: 'Tap a device to infect it · >_ button for the terminal',
       hereHint: 'Device in range → press Enter to infect it',
       pressKey: '> Press any key to take control of the virus_',
       boot: [

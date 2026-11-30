@@ -246,9 +246,92 @@ body.comic, body.comic * { font-family: "Comic Sans MS", "Comic Sans", "Chalkboa
 .comp.infected .tvscr { fill: #1a0510; }
 .cable.wireless.inf { stroke: var(--red); }
 
+/* =========================================================
+   VERSION TÉLÉPHONE
+   ========================================================= */
+.sn-pad, .term-chips { display: none; }
+
 @media (max-width: 700px) {
-  .carts { grid-template-columns: repeat(3, 1fr); }
-  .desk-icons { width: 80px; }
-  .fw-bottom { flex-direction: column; }
+  body { font-size: 17px; }
+
+  /* HUD compact : titre + infection sur une ligne, boutons défilants */
+  .hud { gap: .35rem .6rem; padding: .45rem .5rem; font-size: 8px; justify-content: space-between; }
+  .hud-l { gap: .35rem; }
+  .hud-l .dim { display: none; }
+  .visits { margin-left: .2rem; font-size: 8px; }
+  .hud-c { gap: .3rem; }
+  .bar i { width: 6px; height: 9px; }
+  .hud-r { width: 100%; gap: .35rem; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+  .hud-r button { font-size: 7px; padding: .35rem .45rem; white-space: nowrap; flex: none; box-shadow: 2px 2px 0 var(--neon-dim); }
+  .stage { padding: .3rem; justify-content: flex-start; }
+  .hint { font-size: 7px; margin-top: .4rem; }
+
+  /* écrans en plein écran */
+  .backdrop { align-items: stretch; }
+  .screen-frame { width: 100vw; height: 100dvh; border-width: 0; box-shadow: none; }
+  .screen-frame .win-bar { font-size: 8px; padding: .5rem .6rem; }
+  .screen-frame .win-bar button { font-size: 11px; padding: .4rem .6rem; }
+
+  /* PC : icônes en grille, fenêtres empilées */
+  .desk { display: flex; flex-direction: column; min-height: 100%; height: auto; }
+  .desk-wall { display: none; }
+  .desk-icons { position: static; width: auto; grid-template-columns: repeat(3, 1fr); padding: .6rem; gap: .3rem; }
+  .desk-wins { position: static; display: flex; flex-direction: column; gap: .7rem; padding: 0 .6rem 3.4rem; pointer-events: auto; }
+  .dwin { position: static !important; width: auto; }
+  .dwin-bar { cursor: default; }
+  .dwin-body { max-height: none; }
+  .me { flex-direction: column; align-items: center; text-align: center; }
+  .taskbar { position: fixed; }
+  .tasks { overflow-x: auto; }
+
+  /* NAS : timeline défilante */
+  .nas { padding: .8rem; }
+  .tl-track { overflow-x: auto; justify-content: flex-start; gap: .4rem; padding-bottom: .4rem; margin: 1.2rem 0 .8rem; }
+  .tl-node { flex: 0 0 78px; }
+  .tl-line { left: 0; right: 0; }
   .tl-date { font-size: 14px; }
+
+  /* switch, routeur */
+  .swv, .nat, .fwv, .prn { padding: .8rem; }
+  .sw-brand { display: none; }
+  .sw-ports { justify-content: center; }
+  .sw-up { display: none; }
+  .tbl { font-size: 16px; }
+
+  /* pare-feu : chaque règle devient une petite carte */
+  .acl thead { display: none; }
+  .acl tr { display: grid; grid-template-columns: 2rem 4.4rem 1fr 1fr; gap: 0 .4rem; padding: .4rem .2rem; border-bottom: 1px dashed #0f2a14; }
+  .acl td { border: 0; padding: 0; }
+  .acl td:nth-child(5) { grid-column: 2 / -1; }
+  .fw-bottom { flex-direction: column; }
+  .fw-fx { width: 100%; }
+
+  /* console : TV plus haute, 3 cartouches par ligne, croix directionnelle */
+  .tvset { padding: .6rem; }
+  .tv { border-width: 6px; padding: 6px; }
+  .tv-screen { aspect-ratio: auto; min-height: 430px; }
+  .carts { grid-template-columns: repeat(3, 1fr); }
+  .gamebox, .tv-stand { display: none; }
+
+  /* téléphone IP */
+  .phone { padding: 1rem .4rem; }
+  .handset { display: none; }
+  .ph-main { width: 100%; }
+
+  /* terminal */
+  .term { height: 62dvh; }
+  .term-out { font-size: 16px; }
+}
+
+/* écrans tactiles : croix du Snake + boutons de commandes du terminal */
+@media (pointer: coarse) {
+  .sn-pad { display: grid; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 44px); gap: 6px; justify-content: center; margin-top: .3rem; }
+  .sn-pad button { font-size: 20px; background: #0d1520; color: #ffd23d; border: 2px solid #3a4b60; touch-action: manipulation; }
+  .sn-pad button:active { background: #ffd23d; color: #000; }
+  .sn-pad [data-d="up"] { grid-column: 2; }
+  .sn-pad [data-d="left"] { grid-column: 1; grid-row: 2; }
+  .sn-pad [data-d="down"] { grid-column: 2; grid-row: 2; }
+  .sn-pad [data-d="right"] { grid-column: 3; grid-row: 2; }
+  .term-chips { display: flex; gap: .35rem; overflow-x: auto; padding: .4rem .6rem 0; border-top: 1px solid #12391a; }
+  .term-chips button { flex: none; font: 16px var(--mono); background: transparent; color: var(--neon); border: 1px solid var(--neon-dim); padding: .15rem .5rem; }
 }
