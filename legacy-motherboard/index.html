@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T.Mendy // VIRUS.EXE — Portfolio</title>
+  <meta name="description" content="Portfolio de Timothée Mendy — étudiant BUT Réseaux & Télécoms, cybersécurité. Un virus pixel explore une carte mère.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Écran de boot -->
+  <div id="boot" class="boot" aria-live="polite">
+    <pre id="boot-log"></pre>
+  </div>
+
+  <!-- HUD -->
+  <header class="hud">
+    <div class="hud-l"><span class="logo">T.MENDY</span><span class="dim">// VIRUS.EXE</span></div>
+    <div class="hud-c">
+      <span id="inf-label">INFECTION</span>
+      <span id="inf-bar" class="bar" aria-hidden="true"></span>
+      <span id="inf-count">0/9</span>
+    </div>
+    <div class="hud-r">
+      <button id="btn-term" type="button" title="Terminal (²)">&gt;_ TERMINAL</button>
+      <button id="btn-sound" type="button" aria-pressed="true">♪ ON</button>
+      <button id="btn-lang" type="button">EN</button>
+      <button id="btn-classic" type="button">MODE CLASSIQUE</button>
+      <button id="btn-reset" type="button">RESET</button>
+    </div>
+  </header>
+
+  <!-- Carte mère -->
+  <main class="stage">
+    <div class="board-wrap" id="board-wrap">
+      <svg id="board" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte mère interactive"></svg>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+    <p id="hint" class="hint"></p>
+  </main>
+
+  <!-- Fenêtre terminal -->
+  <div id="win-backdrop" class="backdrop" hidden>
+    <section id="win" class="win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="win-bar">
+        <span id="win-title"></span>
+        <button id="win-close" type="button" aria-label="Fermer">[X]</button>
+      </div>
+      <div id="win-body" class="win-body"></div>
+    </section>
+  </div>
+
+  <!-- Terminal -->
+  <section id="term" class="term" hidden aria-label="Terminal">
+    <div class="win-bar">
+      <span>virus@mainboard:~ — bash</span>
+      <button id="term-close" type="button" aria-label="Fermer le terminal">[X]</button>
+    </div>
+    <div id="term-out" class="term-out" aria-live="polite"></div>
+    <form id="term-form" class="term-line" autocomplete="off">
+      <label for="term-in" class="prompt">virus@mainboard:~$</label>
+      <input id="term-in" type="text" spellcheck="false" autocapitalize="off" autocomplete="off">
+    </form>
+  </section>
+
+  <!-- Mode classique -->
+  <div id="classic" class="classic" hidden>
+    <div class="classic-inner" id="classic-inner"></div>
+  </div>
+
+  <!-- Séquence finale -->
+  <div id="pwned" class="pwned" hidden role="dialog" aria-modal="true" aria-labelledby="pwned-title">
+    <div class="pwned-box">
+      <pre class="skull" aria-hidden="true">
+  ▄▄████████▄▄
+ ██████████████
+ ███▀▀████▀▀███
+ ██    ██    ██
+ ███▄▄█▀▀█▄▄███
+  ▀████▄▄████▀
+    █▀█▀█▀█
+</pre>
+      <h2 id="pwned-title" class="glitch" data-text="SYSTEM COMPROMISED">SYSTEM COMPROMISED</h2>
+      <p id="pwned-sub"></p>
+      <div class="pwned-actions">
+        <button id="pwned-contact" type="button"></button>
+        <button id="pwned-continue" type="button"></button>
+        <button id="pwned-reset" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <div class="crt" aria-hidden="true"></div>
+
+  <noscript><p style="color:#39ff14;font-family:monospace;padding:2rem">JavaScript requis. <a href="assets/CV_Timothee_Mendy.pdf">Télécharger le CV</a></p></noscript>
+
+  <script src="js/content.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/term.js"></script>
+</body>
+</html>
