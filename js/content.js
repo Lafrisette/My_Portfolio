@@ -32,6 +32,18 @@ window.STATUS = {
   recherche: false // true = ajoute le snapshot « Ton entreprise ? » à la fin de la timeline
 };
 
+/* ╔═══════════════════════════════════════════════════════╗
+   ║  👁  COMPTEUR DE VISITES (service gratuit CounterAPI)   ║
+   ╚═══════════════════════════════════════════════════════╝
+   Mets ici le nom de ton workspace et de ton compteur créés sur
+   https://counterapi.dev  (laisse workspace vide pour désactiver).
+   Une visite = 1 navigateur par jour (un F5 ne compte pas).
+*/
+window.COUNTER = {
+  workspace: 'tmendy_visites', // le « Slug » du workspace (pas son nom)
+  compteur: 'visites-portfolio' // l'« API Slug » du compteur
+};
+
 window.CONTENT = {
   fr: {
     ui: {

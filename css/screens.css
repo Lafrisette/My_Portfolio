@@ -222,6 +222,9 @@ body.comic, body.comic * { font-family: "Comic Sans MS", "Comic Sans", "Chalkboa
 .secret .pix { margin: 0 auto 1rem; }
 .secret h2 { font-family: var(--pixel); font-size: 16px; color: #ffb000; line-height: 1.6; }
 
+/* ---------- Compteur de visites (HUD) ---------- */
+.visits { margin-left: .8rem; padding: .15rem .45rem; border: 1px solid var(--neon-dim); color: var(--neon); font-size: 10px; }
+
 /* ---------- Mode classique : retour au mode interactif ---------- */
 .hud { position: relative; z-index: 16; background: var(--bg); } /* le HUD reste cliquable au-dessus du mode classique */
 .classic-back { text-align: center; margin: .4rem 0 1.2rem; }

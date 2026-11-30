@@ -55,6 +55,7 @@
         ['ids on|off', 'activer / désactiver l\'IDS'],
         ['lang fr|en', 'changer de langue'],
         ['sound on|off', 'activer / couper le son'],
+        ['stats', 'nombre de visiteurs du site'],
         ['history', 'historique des commandes'],
         ['clear', 'effacer l\'écran'],
         ['exit', 'fermer le terminal']
@@ -111,6 +112,7 @@
         ['ids on|off', 'enable / disable the IDS'],
         ['lang fr|en', 'switch language'],
         ['sound on|off', 'enable / mute sound'],
+        ['stats', 'number of site visitors'],
         ['history', 'command history'],
         ['clear', 'clear the screen'],
         ['exit', 'close the terminal']
@@ -362,6 +364,13 @@
     reset() { VX.reset(); print(tx().reset, 'ok'); },
     echo(args) { print(args.join(' ')); },
     date() { print(new Date().toString()); },
+    stats() {
+      const n = window.VISITS && window.VISITS.count;
+      const fr = VX.lang === 'fr';
+      if (n === null || n === undefined) return print(fr ? 'compteur de visites indisponible.' : 'visit counter unavailable.', 'dim');
+      print((fr ? 'visiteurs uniques / jour : ' : 'unique visitors / day: ') + n, 'ok');
+      print(fr ? '(1 navigateur = 1 visite par jour)' : '(1 browser = 1 visit per day)', 'dim');
+    },
     pwd() { print('/home/virus/mainboard'); },
     // ---- commandes cachées ----
     sudo() { FX.sfx('error'); return slow(tx().sudo, 500, (l) => (l.startsWith('[sudo]') ? 'dim' : 'err')); },
@@ -400,7 +409,7 @@
   });
 
   /* autocomplétion + historique */
-  const VISIBLE = ['help', 'whoami', 'ls', 'open', 'scan', 'ping', 'traceroute', 'show', 'status', 'neofetch', 'ifconfig', 'cv', 'contact', 'ids', 'lang', 'sound', 'history', 'clear', 'exit'];
+  const VISIBLE = ['help', 'whoami', 'ls', 'open', 'scan', 'ping', 'traceroute', 'show', 'status', 'neofetch', 'ifconfig', 'cv', 'contact', 'ids', 'stats', 'lang', 'sound', 'history', 'clear', 'exit'];
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closeTerm(); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); if (hIdx > 0) input.value = history[--hIdx]; return; }
