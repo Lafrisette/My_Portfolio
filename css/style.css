@@ -12,6 +12,8 @@
   --muted: #6fa36b;
   --pixel: 'Press Start 2P', monospace;
   --mono: 'VT323', 'Consolas', monospace;
+  /* curseur « main » pixel : partout où on peut cliquer */
+  --cur-click: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18' shape-rendering='crispEdges'%3E%3Cpath d='M5 0h2v1H5zM4 1h1v1H4zM7 1h1v1H7zM4 2h1v1H4zM7 2h1v1H7zM4 3h1v1H4zM7 3h1v1H7zM4 4h1v1H4zM7 4h3v1H7zM4 5h1v1H4zM7 5h1v1H7zM10 5h3v1H10zM4 6h1v1H4zM7 6h1v1H7zM10 6h1v1H10zM13 6h2v1H13zM1 7h2v1H1zM4 7h1v1H4zM7 7h1v1H7zM10 7h1v1H10zM13 7h1v1H13zM15 7h1v1H15zM0 8h1v1H0zM3 8h2v1H3zM15 8h1v1H15zM0 9h1v1H0zM15 9h1v1H15zM1 10h1v1H1zM15 10h1v1H15zM1 11h1v1H1zM15 11h1v1H15zM2 12h1v1H2zM15 12h1v1H15zM2 13h1v1H2zM14 13h1v1H14zM3 14h1v1H3zM14 14h1v1H14zM3 15h1v1H3zM13 15h1v1H13zM4 16h1v1H4zM13 16h1v1H13zM4 17h10v1H4z' fill='%23000'/%3E%3Cpath d='M5 1h2v1H5zM5 2h2v1H5zM5 3h2v1H5zM5 4h2v1H5zM5 5h2v1H5zM8 5h2v1H8zM5 6h2v1H5zM8 6h2v1H8zM11 6h2v1H11zM5 7h2v1H5zM8 7h2v1H8zM11 7h2v1H11zM14 7h1v1H14zM1 8h2v1H1zM5 8h10v1H5zM1 9h14v1H1zM2 10h13v1H2zM2 11h13v1H2zM3 12h12v1H3zM3 13h11v1H3zM4 14h10v1H4zM4 15h9v1H4zM5 16h8v1H5z' fill='%2339ff14'/%3E%3C/svg%3E") 5 0, pointer;
 }
 
 * { box-sizing: border-box; }
@@ -47,7 +49,7 @@ a { color: var(--neon); }
 .hud-r button, .btn {
   font-family: var(--pixel); font-size: 10px;
   background: transparent; color: var(--neon);
-  border: 2px solid var(--neon); padding: .45rem .6rem; cursor: pointer;
+  border: 2px solid var(--neon); padding: .45rem .6rem; cursor: var(--cur-click);
   text-decoration: none; display: inline-block;
   box-shadow: 3px 3px 0 var(--neon-dim);
 }
@@ -75,7 +77,7 @@ button:focus-visible, a:focus-visible, .comp:focus-visible { outline: 2px dashed
 .chiptxt { font-family: var(--pixel); pointer-events: none; }
 
 /* composants */
-.comp { cursor: pointer; outline: none; }
+.comp { cursor: var(--cur-click); outline: none; }
 .comp .hl { opacity: 0; transition: opacity .15s; }
 .comp:hover .hl, .comp:focus .hl { opacity: 1; }
 .comp .infect { opacity: 0; transition: opacity .4s; pointer-events: none; }
@@ -132,7 +134,7 @@ body.flash .board-wrap { animation: shake .35s steps(3); }
   background: var(--neon); color: #021; padding: .35rem .6rem;
   font-family: var(--pixel); font-size: 10px;
 }
-.win-bar button { background: #021; color: var(--neon); border: 0; cursor: pointer; font-family: var(--pixel); font-size: 10px; padding: .25rem .4rem; }
+.win-bar button { background: #021; color: var(--neon); border: 0; cursor: var(--cur-click); font-family: var(--pixel); font-size: 10px; padding: .25rem .4rem; }
 .win-body { padding: 1rem 1.3rem 1.3rem; overflow: auto; line-height: 1.25; }
 .win-body h2 { font-family: var(--pixel); font-size: 16px; color: var(--neon); margin: .4rem 0 .9rem; line-height: 1.5; }
 .win-body h3 { font-family: var(--pixel); font-size: 11px; color: var(--copper); margin: 1.1rem 0 .5rem; }
@@ -178,7 +180,7 @@ b { color: #fff; font-weight: normal; }
 }
 
 /* ---------- Boot ---------- */
-.boot { position: fixed; inset: 0; z-index: 50; background: #000; padding: 6vh 6vw; cursor: pointer; }
+.boot { position: fixed; inset: 0; z-index: 50; background: #000; padding: 6vh 6vw; cursor: var(--cur-click); }
 .boot pre { margin: 0; font-family: var(--mono); font-size: clamp(16px, 2.2vw, 26px); color: #bfbfbf; white-space: pre-wrap; line-height: 1.25; }
 .boot .warn { color: var(--red); }
 .boot .ok { color: var(--neon); }
@@ -198,7 +200,7 @@ b { color: #fff; font-weight: normal; }
 
 /* curseur pixel */
 body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h2v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H7v1h1v2H7v1H6v-2H5v-1H4v1H3v1H2v1H0z' fill='%23000'/%3E%3Cpath d='M1 1h1v1h1v1h1v1h1v1h1v1h1v1h1v1h1v1H6v2H5v-2H4v-1H3v1H2v1H1z' fill='%2339ff14'/%3E%3C/svg%3E") 0 0, auto; }
-.comp, button, a, .boot { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17' shape-rendering='crispEdges'%3E%3Cpath d='M7 0h3v6h-3zM7 11h3v6h-3zM0 7h6v3H0zM11 7h6v3h-6z' fill='%23000'/%3E%3Cpath d='M8 1h1v5H8zM8 11h1v5H8zM1 8h5v1H1zM11 8h5v1h-5z' fill='%23ff2e63'/%3E%3Cpath d='M8 8h1v1H8z' fill='%23ff2e63'/%3E%3C/svg%3E") 8 8, pointer; }
+.comp, button, a, .boot, [role="button"], label, summary, select { cursor: var(--cur-click); }
 
 /* LEDs */
 .led-a { animation: led 0.35s steps(1) infinite; }
@@ -324,7 +326,7 @@ body.pwned-mode .logo { color: var(--red); text-shadow: 0 0 6px var(--red); }
 @keyframes scanblink { 50% { stroke-opacity: .2; } }
 
 /* virus : clic, paralysie, god mode */
-#virus .vhit { pointer-events: all; cursor: pointer; }
+#virus .vhit { pointer-events: all; cursor: var(--cur-click); }
 #virus.stunned { animation: stun .12s steps(1) infinite; }
 @keyframes stun { 50% { opacity: .2; } }
 #virus.spin > g { transform-box: fill-box; transform-origin: center; }
